@@ -4,7 +4,12 @@ import RightSide from "../GuestDashboard/rightSide";
 import { Table, Button, Modal, Form } from "react-bootstrap";
 import { useState, useEffect, useCallback } from "react";
 import "./UserDashboard.css";
-import { deleteSchedule, fetchSchedules, getTimeOfDay, updateSchedule } from "../lib/api";
+import {
+  deleteSchedule,
+  fetchSchedules,
+  getTimeOfDay,
+  updateSchedule,
+} from "../lib/api";
 
 const initialEditForm = {
   subject: "",
@@ -81,8 +86,10 @@ const UserDashboard = () => {
       await updateSchedule(editingSchedule.id, editFormData);
       setSchedules((prevSchedules) =>
         prevSchedules.map((schedule) =>
-          schedule.id === editingSchedule.id ? { ...schedule, ...editFormData } : schedule
-        )
+          schedule.id === editingSchedule.id
+            ? { ...schedule, ...editFormData }
+            : schedule,
+        ),
       );
       setShowEditModal(false);
       setEditingSchedule(null);
@@ -92,13 +99,17 @@ const UserDashboard = () => {
   };
 
   const handleComplete = (schedule) => {
-    setSchedules((prevSchedules) => prevSchedules.filter((item) => item.id !== schedule.id));
+    setSchedules((prevSchedules) =>
+      prevSchedules.filter((item) => item.id !== schedule.id),
+    );
     setCompletedSchedules((prevSchedules) => [...prevSchedules, schedule]);
   };
 
   const handleFailed = async (schedule) => {
     try {
-      setSchedules((prevSchedules) => prevSchedules.filter((item) => item.id !== schedule.id));
+      setSchedules((prevSchedules) =>
+        prevSchedules.filter((item) => item.id !== schedule.id),
+      );
       setFailedSchedules((prevSchedules) => [...prevSchedules, schedule]);
       await deleteSchedule(schedule.id);
     } catch (err) {
@@ -144,7 +155,9 @@ const UserDashboard = () => {
           <div className="m-4">
             <h3>Schedules</h3>
             {error ? <div className="alert alert-danger">{error}</div> : null}
-            {loading ? <p className="text-muted">Loading schedules...</p> : null}
+            {loading ? (
+              <p className="text-muted">Loading schedules...</p>
+            ) : null}
             {!loading && schedules.length === 0 ? (
               <p className="text-muted">No schedules available right now.</p>
             ) : null}
@@ -241,7 +254,10 @@ const UserDashboard = () => {
                 </Form>
               </Modal.Body>
               <Modal.Footer>
-                <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => setShowEditModal(false)}
+                >
                   Close
                 </Button>
                 <Button variant="primary" onClick={handleEditSubmit}>

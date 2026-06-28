@@ -34,11 +34,16 @@ function MainContent() {
       });
 
       resetForm();
-      setStatus({ type: "success", message: "Account created successfully. You can log in now." });
+      setStatus({
+        type: "success",
+        message: "Account created successfully. You can log in now.",
+      });
     } catch (err) {
       setStatus({
         type: "error",
-        message: err.message || "Unable to register right now. Please try again later.",
+        message:
+          err.message ||
+          "Unable to register right now. Please try again later.",
       });
     }
   };
@@ -120,7 +125,11 @@ function MainContent() {
               <div>
                 <form onSubmit={handleSubmit}>
                   {status.message ? (
-                    <div className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`} role="status" aria-live="polite">
+                    <div
+                      className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`}
+                      role="status"
+                      aria-live="polite"
+                    >
                       {status.message}
                     </div>
                   ) : null}

@@ -18,7 +18,10 @@ const Login = () => {
         identifier: identifier.trim(),
         password: password.trim(),
       });
-      const message = typeof response === "string" ? response : response?.message || "Login successful";
+      const message =
+        typeof response === "string"
+          ? response
+          : response?.message || "Login successful";
       setStatus({ type: "success", message });
       navigate("/user-dashboard", { state: { identifier: identifier.trim() } });
     } catch (err) {
@@ -33,7 +36,11 @@ const Login = () => {
     <div>
       <form onSubmit={handleSubmit}>
         {status.message ? (
-          <div className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`} role="status" aria-live="polite">
+          <div
+            className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`}
+            role="status"
+            aria-live="polite"
+          >
             {status.message}
           </div>
         ) : null}

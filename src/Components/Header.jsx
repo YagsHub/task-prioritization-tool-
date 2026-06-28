@@ -30,7 +30,10 @@ const Header = ({ onScheduleAdded }) => {
 
   const handleAddSchedule = async () => {
     if (!subject.trim() || !startTime || !endTime) {
-      setStatus({ type: "error", message: "Please provide a subject, start time, and end time." });
+      setStatus({
+        type: "error",
+        message: "Please provide a subject, start time, and end time.",
+      });
       return;
     }
 
@@ -151,7 +154,11 @@ const Header = ({ onScheduleAdded }) => {
             <Modal.Body>
               <Form>
                 {status.message ? (
-                  <div className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`} role="status" aria-live="polite">
+                  <div
+                    className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`}
+                    role="status"
+                    aria-live="polite"
+                  >
                     {status.message}
                   </div>
                 ) : null}
@@ -168,7 +175,13 @@ const Header = ({ onScheduleAdded }) => {
                 <Form.Group controlId="formScheduleType">
                   <Form.Label>Schedule (Select Days)</Form.Label>
                   <div>
-                    {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((day) => (
+                    {[
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday",
+                    ].map((day) => (
                       <Form.Check
                         key={day}
                         type="checkbox"
@@ -179,7 +192,9 @@ const Header = ({ onScheduleAdded }) => {
                           if (e.target.checked) {
                             setScheduleType([...scheduleType, day]);
                           } else {
-                            setScheduleType(scheduleType.filter((d) => d !== day));
+                            setScheduleType(
+                              scheduleType.filter((d) => d !== day),
+                            );
                           }
                         }}
                       />
@@ -211,7 +226,11 @@ const Header = ({ onScheduleAdded }) => {
               <Button variant="secondary" onClick={handleCloseAddSchedule}>
                 Close
               </Button>
-              <Button variant="primary" onClick={handleAddSchedule} disabled={status.type === "loading"}>
+              <Button
+                variant="primary"
+                onClick={handleAddSchedule}
+                disabled={status.type === "loading"}
+              >
                 {status.type === "loading" ? "Saving..." : "Save Schedule"}
               </Button>
             </Modal.Footer>

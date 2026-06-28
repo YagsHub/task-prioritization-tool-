@@ -22,7 +22,8 @@ const RightSide = ({ completedSchedules = [], failedSchedules = [] }) => {
           {failedSchedules.length > 0 ? (
             failedSchedules.map((schedule, index) => (
               <p key={`${schedule.id ?? index}-failed`} className="card-text">
-                {schedule.subject} - {schedule.schedule_type} at {schedule.start_time} end {schedule.end_time}
+                {schedule.subject} - {schedule.schedule_type} at{" "}
+                {schedule.start_time} end {schedule.end_time}
               </p>
             ))
           ) : (
@@ -38,8 +39,12 @@ const RightSide = ({ completedSchedules = [], failedSchedules = [] }) => {
         <div className="card-body">
           {completedSchedules.length > 0 ? (
             completedSchedules.map((schedule, index) => (
-              <p key={`${schedule.id ?? index}-complete`} className="card-text success">
-                {schedule.subject} - {schedule.schedule_type} at {schedule.start_time} end {schedule.end_time}
+              <p
+                key={`${schedule.id ?? index}-complete`}
+                className="card-text success"
+              >
+                {schedule.subject} - {schedule.schedule_type} at{" "}
+                {schedule.start_time} end {schedule.end_time}
               </p>
             ))
           ) : (
@@ -59,7 +64,7 @@ RightSide.propTypes = {
       schedule_type: PropTypes.string,
       start_time: PropTypes.string,
       end_time: PropTypes.string,
-    })
+    }),
   ),
   failedSchedules: PropTypes.arrayOf(
     PropTypes.shape({
@@ -68,7 +73,7 @@ RightSide.propTypes = {
       schedule_type: PropTypes.string,
       start_time: PropTypes.string,
       end_time: PropTypes.string,
-    })
+    }),
   ),
 };
 
