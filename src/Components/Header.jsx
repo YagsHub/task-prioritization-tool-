@@ -4,15 +4,16 @@ import { Modal, Button, Form } from "react-bootstrap";
 import "./Components.css/Header.css";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import axios from "axios";
+import PropTypes from "prop-types";
+import { addSchedule } from "../lib/api";
 
-const Header = () => {
-  // States for modals
+const Header = ({ onScheduleAdded }) => {
   const [showAddSchedule, setShowAddSchedule] = useState(false);
   const [subject, setSubject] = useState("");
-  const [schedule_type, setScheduleType] = useState([]);
-  const [start_time, setStartTime] = useState("");
-  const [end_time, setEndTime] = useState("");
+  const [scheduleType, setScheduleType] = useState([]);
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [status, setStatus] = useState({ type: "idle", message: "" });
 
   const [startDate, setStartDate] = useState(null);
   const [showCalendar, setShowCalendar] = useState(false);
@@ -21,9 +22,41 @@ const Header = () => {
     setShowCalendar(!showCalendar);
   };
 
-  // Handlers for opening and closing modal
   const handleShowAddSchedule = () => setShowAddSchedule(true);
-  const handleCloseAddSchedule = () => setShowAddSchedule(false);
+  const handleCloseAddSchedule = () => {
+    setShowAddSchedule(false);
+    setStatus({ type: "idle", message: "" });
+  };
+
+  const handleAddSchedule = async () => {
+    if (!subject.trim() || !startTime || !endTime) {
+      setStatus({ type: "error", message: "Please provide a subject, start time, and end time." });
+      return;
+    }
+
+    setStatus({ type: "loading", message: "Saving schedule..." });
+
+    try {
+      await addSchedule({
+        subject: subject.trim(),
+        schedule_type: scheduleType,
+        start_time: startTime,
+        end_time: endTime,
+      });
+
+      setSubject("");
+      setScheduleType([]);
+      setStartTime("");
+      setEndTime("");
+      handleCloseAddSchedule();
+      onScheduleAdded?.();
+    } catch (err) {
+      setStatus({
+        type: "error",
+        message: err.message || "Unable to save the schedule right now.",
+      });
+    }
+  };
 
   return (
     <nav className="navbar navbar-expand-lg bg-body-tertiary navbar1-container">
@@ -65,7 +98,7 @@ const Header = () => {
                       selected={startDate}
                       onChange={(date) => {
                         setStartDate(date);
-                        setShowCalendar(false); // Close dropdown on date selection
+                        setShowCalendar(false);
                       }}
                       inline
                     />
@@ -73,7 +106,6 @@ const Header = () => {
                 )}
               </div>
             </li>
-            {/* Dropdown Button for Reminders */}
             <li className="nav-item dropdown">
               <a
                 className="nav-link dropdown-toggle secondary text-align-center"
@@ -107,19 +139,22 @@ const Header = () => {
               </ul>
             </li>
             <li className="nav-item d-flex">
-              {/* Button to Add Schedule */}
               <Button variant="primary" onClick={handleShowAddSchedule}>
                 <i className="bi bi-plus-circle me-1"></i> Schedule
               </Button>
             </li>
           </ul>
-          {/* Modal for Adding Schedule */}
           <Modal show={showAddSchedule} onHide={handleCloseAddSchedule}>
             <Modal.Header closeButton>
               <Modal.Title>Add Study Schedule</Modal.Title>
             </Modal.Header>
             <Modal.Body>
               <Form>
+                {status.message ? (
+                  <div className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`} role="status" aria-live="polite">
+                    {status.message}
+                  </div>
+                ) : null}
                 <Form.Group controlId="formSubject">
                   <Form.Label>Subject</Form.Label>
                   <Form.Control
@@ -133,26 +168,18 @@ const Header = () => {
                 <Form.Group controlId="formScheduleType">
                   <Form.Label>Schedule (Select Days)</Form.Label>
                   <div>
-                    {[
-                      "Monday",
-                      "Tuesday",
-                      "Wednesday",
-                      "Thursday",
-                      "Friday",
-                    ].map((day) => (
+                    {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((day) => (
                       <Form.Check
                         key={day}
                         type="checkbox"
                         label={day}
                         value={day}
-                        checked={schedule_type.includes(day)}
+                        checked={scheduleType.includes(day)}
                         onChange={(e) => {
                           if (e.target.checked) {
-                            setScheduleType([...schedule_type, day]);
+                            setScheduleType([...scheduleType, day]);
                           } else {
-                            setScheduleType(
-                              schedule_type.filter((d) => d !== day)
-                            );
+                            setScheduleType(scheduleType.filter((d) => d !== day));
                           }
                         }}
                       />
@@ -164,7 +191,7 @@ const Header = () => {
                   <Form.Label>Start Time</Form.Label>
                   <Form.Control
                     type="time"
-                    value={start_time}
+                    value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
                   />
                 </Form.Group>
@@ -173,7 +200,7 @@ const Header = () => {
                   <Form.Label>End Time</Form.Label>
                   <Form.Control
                     type="time"
-                    value={end_time}
+                    value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                   />
                 </Form.Group>
@@ -181,33 +208,11 @@ const Header = () => {
             </Modal.Body>
 
             <Modal.Footer>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  axios
-                    .post("http://localhost:5000/add-schedule", {
-                      subject,
-                      schedule_type, // Updated to use schedule_type
-                      start_time, // Updated to use start_time
-                      end_time,
-                    })
-                    .then((response) => {
-                      console.log("Schedule added:", response.data);
-
-                      setScheduleType("");
-                      setSubject("");
-                      setStartTime("");
-                      setEndTime("");
-
-                      handleCloseAddSchedule();
-                      window.location.reload();
-                    })
-                    .catch((error) =>
-                      console.error("Error adding schedule:", error)
-                    );
-                }}
-              >
-                Save Schedule
+              <Button variant="secondary" onClick={handleCloseAddSchedule}>
+                Close
+              </Button>
+              <Button variant="primary" onClick={handleAddSchedule} disabled={status.type === "loading"}>
+                {status.type === "loading" ? "Saving..." : "Save Schedule"}
               </Button>
             </Modal.Footer>
           </Modal>
@@ -215,6 +220,10 @@ const Header = () => {
       </div>
     </nav>
   );
+};
+
+Header.propTypes = {
+  onScheduleAdded: PropTypes.func,
 };
 
 export default Header;

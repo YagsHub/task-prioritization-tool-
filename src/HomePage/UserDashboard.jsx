@@ -1,45 +1,59 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Header from "../Components/Header";
 import RightSide from "../GuestDashboard/rightSide";
 import { Table, Button, Modal, Form } from "react-bootstrap";
-import { useState, useEffect } from "react";
-import axios from "axios";
-import { useLocation } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
 import "./UserDashboard.css";
+import { deleteSchedule, fetchSchedules, getTimeOfDay, updateSchedule } from "../lib/api";
+
+const initialEditForm = {
+  subject: "",
+  schedule_type: "",
+  start_time: "",
+  end_time: "",
+};
 
 const UserDashboard = () => {
   const location = useLocation();
-  const identifier = location.state?.identifier || "User"; // Fallback to 'User' if not available
+  const identifier = location.state?.identifier || "User";
+  const timeOfDay = getTimeOfDay(new Date().getHours());
 
-  // Get current hours
-  const hours = new Date().getHours();
-  let timeOfDay;
-
-  // Determine if it is morning, afternoon, or evening
-  if (hours < 12) {
-    timeOfDay = "Morning";
-  } else if (hours >= 12 && hours < 18) {
-    timeOfDay = "Afternoon";
-  } else {
-    timeOfDay = "Evening";
-  }
-
-  // Existing state variables
   const [schedules, setSchedules] = useState([]);
-
   const [completedSchedules, setCompletedSchedules] = useState([]);
   const [failedSchedules, setFailedSchedules] = useState([]);
-
   const [editingSchedule, setEditingSchedule] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [editFormData, setEditFormData] = useState(initialEditForm);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  // New state for form inputs during edit
-  const [editFormData, setEditFormData] = useState({
-    subject: "",
-    schedule_type: "",
-    start_time: "",
-    end_time: "",
-  });
+  const refreshSchedules = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const data = await fetchSchedules();
+      setSchedules(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message || "Unable to load schedules right now.");
+      setSchedules([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let isActive = true;
+    const loadSchedules = async () => {
+      if (!isActive) return;
+      await refreshSchedules();
+    };
+
+    loadSchedules();
+    return () => {
+      isActive = false;
+    };
+  }, [refreshSchedules]);
 
   const handleEdit = (schedule) => {
     setEditingSchedule(schedule);
@@ -61,63 +75,34 @@ const UserDashboard = () => {
   };
 
   const handleEditSubmit = async () => {
-    try {
-      await axios.put(
-        `http://localhost:5000/schedules/${editingSchedule.id}`,
-        editFormData
-      );
+    if (!editingSchedule) return;
 
-      // Update local state with edited schedule data
+    try {
+      await updateSchedule(editingSchedule.id, editFormData);
       setSchedules((prevSchedules) =>
         prevSchedules.map((schedule) =>
-          schedule.id === editingSchedule.id
-            ? { ...schedule, ...editFormData }
-            : schedule
+          schedule.id === editingSchedule.id ? { ...schedule, ...editFormData } : schedule
         )
       );
-
       setShowEditModal(false);
       setEditingSchedule(null);
-    } catch (error) {
-      console.error("Error updating schedule:", error);
+    } catch (err) {
+      setError(err.message || "Unable to update the schedule.");
     }
   };
 
-  useEffect(() => {
-    // Fetch schedules from the API on component mount
-    axios
-      .get("http://localhost:5000/schedules")
-      .then((response) => {
-        const userSchedules = response.data;
-        if (userSchedules.length === 0) {
-          console.log("No data available for this user.");
-        }
-        setSchedules(userSchedules);
-      })
-      .catch((error) => console.error("Error fetching data:", error));
-  }, []);
-
-  // Mark schedule as completed
   const handleComplete = (schedule) => {
-    // Remove the completed item from schedules
-    setSchedules(schedules.filter((item) => item.id !== schedule.id));
-    // Add the completed item to completedSchedules
-    setCompletedSchedules([...completedSchedules, schedule]);
+    setSchedules((prevSchedules) => prevSchedules.filter((item) => item.id !== schedule.id));
+    setCompletedSchedules((prevSchedules) => [...prevSchedules, schedule]);
   };
 
   const handleFailed = async (schedule) => {
     try {
-      // Remove the item from the local state first
-      setSchedules(schedules.filter((item) => item.id !== schedule.id));
-
-      // Add the failed item to failedSchedules (optional based on your logic)
-      setFailedSchedules([...failedSchedules, schedule]);
-
-      // Send DELETE request to your API
-      await axios.delete(`http://localhost:5000/schedules/${schedule.id}`);
-      console.log("Schedule deleted successfully.");
-    } catch (error) {
-      console.error("Error deleting schedule:", error);
+      setSchedules((prevSchedules) => prevSchedules.filter((item) => item.id !== schedule.id));
+      setFailedSchedules((prevSchedules) => [...prevSchedules, schedule]);
+      await deleteSchedule(schedule.id);
+    } catch (err) {
+      setError(err.message || "Unable to delete the schedule.");
     }
   };
 
@@ -155,9 +140,14 @@ const UserDashboard = () => {
         </div>
 
         <div className="main-content">
-          <Header />
+          <Header onScheduleAdded={refreshSchedules} />
           <div className="m-4">
             <h3>Schedules</h3>
+            {error ? <div className="alert alert-danger">{error}</div> : null}
+            {loading ? <p className="text-muted">Loading schedules...</p> : null}
+            {!loading && schedules.length === 0 ? (
+              <p className="text-muted">No schedules available right now.</p>
+            ) : null}
             <Table striped bordered hover>
               <thead>
                 <tr>
@@ -251,10 +241,7 @@ const UserDashboard = () => {
                 </Form>
               </Modal.Body>
               <Modal.Footer>
-                <Button
-                  variant="secondary"
-                  onClick={() => setShowEditModal(false)}
-                >
+                <Button variant="secondary" onClick={() => setShowEditModal(false)}>
                   Close
                 </Button>
                 <Button variant="primary" onClick={handleEditSubmit}>

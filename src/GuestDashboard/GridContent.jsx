@@ -2,44 +2,57 @@ import "../Components/Components.css/GridContent.css";
 import Header from "../Components/Header";
 import TimeofDay from "./TimeofDay";
 import RightSide from "./rightSide";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Table, Button } from "react-bootstrap";
-import axios from "axios";
+import { deleteSchedule, fetchSchedules } from "../lib/api";
 
 const GridContent = () => {
   const [schedules, setSchedules] = useState([]);
   const [completedSchedules, setCompletedSchedules] = useState([]);
   const [failedSchedules, setFailedSchedules] = useState([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    // Fetch schedules from the API on component mount
-    axios
-      .get("http://localhost:5000/schedules")
-      .then((response) => setSchedules(response.data))
-      .catch((error) => console.error("Error fetching data:", error));
+  const refreshSchedules = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const data = await fetchSchedules();
+      setSchedules(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message || "Unable to load schedules right now.");
+      setSchedules([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  // Mark schedule as completed
+  useEffect(() => {
+    let isActive = true;
+    const loadSchedules = async () => {
+      if (!isActive) return;
+      await refreshSchedules();
+    };
+
+    loadSchedules();
+    return () => {
+      isActive = false;
+    };
+  }, [refreshSchedules]);
+
   const handleComplete = (schedule) => {
-    // Remove the completed item from schedules
-    setSchedules(schedules.filter((item) => item.id !== schedule.id));
-    // Add the completed item to completedSchedules
-    setCompletedSchedules([...completedSchedules, schedule]);
+    setSchedules((prev) => prev.filter((item) => item.id !== schedule.id));
+    setCompletedSchedules((prev) => [...prev, schedule]);
   };
 
   const handleFailed = async (schedule) => {
     try {
-      // Remove the item from the local state first
-      setSchedules(schedules.filter((item) => item.id !== schedule.id));
-
-      // Add the failed item to failedSchedules (optional based on your logic)
-      setFailedSchedules([...failedSchedules, schedule]);
-
-      // Send DELETE request to your API
-      await axios.delete(`http://localhost:5000/schedules/${schedule.id}`);
-      console.log("Schedule deleted successfully.");
-    } catch (error) {
-      console.error("Error deleting schedule:", error);
+      setSchedules((prev) => prev.filter((item) => item.id !== schedule.id));
+      setFailedSchedules((prev) => [...prev, schedule]);
+      await deleteSchedule(schedule.id);
+    } catch (err) {
+      setError(err.message || "Unable to delete the schedule.");
     }
   };
 
@@ -49,9 +62,14 @@ const GridContent = () => {
         <TimeofDay />
       </div>
       <div className="mainContent">
-        <Header />
+        <Header onScheduleAdded={refreshSchedules} />
         <div className="m-4">
           <h3>Schedules</h3>
+          {error ? <div className="alert alert-danger">{error}</div> : null}
+          {loading ? <p className="text-muted">Loading schedules...</p> : null}
+          {!loading && schedules.length === 0 ? (
+            <p className="text-muted">No schedules available right now.</p>
+          ) : null}
           <Table striped bordered hover>
             <thead>
               <tr>

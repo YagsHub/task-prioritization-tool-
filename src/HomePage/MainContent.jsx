@@ -2,7 +2,7 @@ import picture from "../assets/Screenshot 2024-11-16 040108.png";
 import Login from "./login";
 import "./MainContent.css";
 import { useState } from "react";
-import axios from "axios";
+import { registerUser } from "../lib/api";
 
 function MainContent() {
   const [firstName, setFirstName] = useState("");
@@ -10,22 +10,36 @@ function MainContent() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [status, setStatus] = useState({ type: "idle", message: "" });
+
+  const resetForm = () => {
+    setFirstName("");
+    setLastName("");
+    setUsername("");
+    setEmail("");
+    setPassword("");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setStatus({ type: "loading", message: "Creating your account..." });
+
     try {
-      const response = await axios.post("http://localhost:5000/register", {
-        first_name: firstName,
-        last_name: lastName,
-        username,
-        email,
-        password,
+      await registerUser({
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        username: username.trim(),
+        email: email.trim(),
+        password: password.trim(),
       });
 
-      console.log(response);
+      resetForm();
+      setStatus({ type: "success", message: "Account created successfully. You can log in now." });
     } catch (err) {
-      console.log(err);
-      alert("Error registering user");
+      setStatus({
+        type: "error",
+        message: err.message || "Unable to register right now. Please try again later.",
+      });
     }
   };
 
@@ -45,7 +59,6 @@ function MainContent() {
           </div>
         </div>
       </div>
-      {/* Modal Zone */}
       <div
         className="modal fade"
         id="exampleModalToggle"
@@ -70,7 +83,7 @@ function MainContent() {
               <Login />
             </div>
             <div className="modal-footer">
-              <p>You dont have an account? </p>
+              <p>You dont have an account?</p>
               <button
                 className="btn btn-success"
                 data-bs-target="#exampleModalToggle2"
@@ -106,6 +119,11 @@ function MainContent() {
             <div className="modal-body">
               <div>
                 <form onSubmit={handleSubmit}>
+                  {status.message ? (
+                    <div className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`} role="status" aria-live="polite">
+                      {status.message}
+                    </div>
+                  ) : null}
                   <div className="form-floating mb-3">
                     <input
                       className="form-control"

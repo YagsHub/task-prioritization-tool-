@@ -1,32 +1,42 @@
 import { useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { loginUser } from "../lib/api";
 
 const Login = () => {
   const navigate = useNavigate();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [status, setStatus] = useState({ type: "idle", message: "" });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setStatus({ type: "loading", message: "Signing in..." });
+
     try {
-      const response = await axios.post("http://localhost:5000/login", {
-        identifier,
-        password,
+      const response = await loginUser({
+        identifier: identifier.trim(),
+        password: password.trim(),
       });
-      window.location.reload(
-        navigate("/user-dashboard", { state: { identifier } })
-      );
-      alert(response.data);
+      const message = typeof response === "string" ? response : response?.message || "Login successful";
+      setStatus({ type: "success", message });
+      navigate("/user-dashboard", { state: { identifier: identifier.trim() } });
     } catch (err) {
-      alert("Invalid login", err);
+      setStatus({
+        type: "error",
+        message: err.message || "Invalid login. Please check your credentials.",
+      });
     }
   };
 
   return (
     <div>
       <form onSubmit={handleSubmit}>
+        {status.message ? (
+          <div className={`alert ${status.type === "error" ? "alert-danger" : "alert-success"}`} role="status" aria-live="polite">
+            {status.message}
+          </div>
+        ) : null}
         <div className="form-floating mb-3 ">
           <input
             className="form-control"
